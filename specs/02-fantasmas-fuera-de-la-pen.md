@@ -1,6 +1,6 @@
 # SPEC 02 — Los fantasmas arrancan fuera de la pen
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** SPEC 01
 > **Fecha:** 2026-12-14
 > **Objetivo:** Que los cuatro fantasmas aparezcan ya sobre el mapa en el pasillo de la fila 11 y que la pen quede cerrada para todos los actores.
