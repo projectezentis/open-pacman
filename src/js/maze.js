@@ -51,9 +51,13 @@ const MAZE = MAZE_STR.map( ( row ) => row.split( '' ).map( parseTile ) );
 
 const TUNNEL_ROW = 14;
 const PACMAN_START = { x: 13, y: 23 };
+// Fila 14 dentro de la pen: las cuatro celdas están alineadas y son simétricas
+// respecto al eje central (11 ↔ 16, 12 ↔ 15).
 const GHOST_STARTS = [
-  { x: 13, y: 14, kind: 'hunter' }, // dentro de la pen
-  { x: 14, y: 14, kind: 'random' }, // dentro de la pen
+  { x: 11, y: 14, kind: 'perseguidor' },
+  { x: 12, y: 14, kind: 'emboscador' },
+  { x: 15, y: 14, kind: 'errante' },
+  { x: 16, y: 14, kind: 'guardian', corner: { x: 26, y: 1 } },
 ];
 
 window.MAZE = MAZE;
