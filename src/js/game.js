@@ -186,12 +186,6 @@ function decideGhost( game, g ) {
   const p = game.pacman;
   const pacCell = { x: Math.round( p.x ), y: Math.round( p.y ) };
 
-  const options = Object.keys( DIRS ).filter(
-    ( dir ) => dir !== OPPOSITE[ g.dir ] && canMove( grid, g.x, g.y, dir, 'ghost' )
-  );
-  // Sin salida (callejon): permitir el giro de 180.
-  const choices = options.length ? options : [ '' + OPPOSITE[ g.dir ] ];
-
   if ( g.kind === 'perseguidor' ) {
     // Agresivo: camino mas corto por BFS y sin regla de no invertir.
     const valid = Object.keys( DIRS ).filter(
@@ -201,7 +195,17 @@ function decideGhost( game, g ) {
     // Sin camino alcanzable: al azar entre las direcciones validas.
     const fallback = valid[ Math.floor( Math.random() * valid.length ) ];
     g.dir = dir || fallback || OPPOSITE[ g.dir ];
-  } else if ( g.kind === 'emboscador' ) {
+    return;
+  }
+
+  // Los otros roles no invierten 180 salvo en un callejon sin salida.
+  const options = Object.keys( DIRS ).filter(
+    ( dir ) => dir !== OPPOSITE[ g.dir ] && canMove( grid, g.x, g.y, dir, 'ghost' )
+  );
+  const choices = options.length ? options : [ OPPOSITE[ g.dir ] ];
+  const randomChoice = () => choices[ Math.floor( Math.random() * choices.length ) ];
+
+  if ( g.kind === 'emboscador' ) {
     // Apunta 4 celdas delante de Pac-Man, recortado a los limites del laberinto.
     const pd = DIRS[ p.dir ];
     const target = {
@@ -209,10 +213,19 @@ function decideGhost( game, g ) {
       y: Math.max( 0, Math.min( grid.length - 1, pacCell.y + pd.y * 4 ) ),
     };
     const goal = safeGoal( grid, target, pacCell );
-    const dir = stepToward( grid, g, goal, choices );
-    g.dir = dir || choices[ Math.floor( Math.random() * choices.length ) ];
+    g.dir = stepToward( grid, g, goal, choices ) || randomChoice();
+  } else if ( g.kind === 'guardian' ) {
+    // Cerca de Pac-Man (<8 Manhattan) se retira a su esquina; si no, lo persigue.
+    const manhattan = Math.abs( pacCell.x - g.x ) + Math.abs( pacCell.y - g.y );
+    const target = manhattan < 8 ? g.corner || pacCell : pacCell;
+    const goal = safeGoal( grid, target, pacCell );
+    g.dir = stepToward( grid, g, goal, choices ) || randomChoice();
+  } else if ( g.kind === 'errante' ) {
+    // Azar puro entre las direcciones validas (sin invertir).
+    g.dir = randomChoice();
   } else {
-    g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
+    // kind desconocido: al azar para no quedarse clavado.
+    g.dir = randomChoice();
   }
 }
 
