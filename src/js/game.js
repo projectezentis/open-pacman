@@ -137,6 +137,13 @@ function stepToward( grid, g, target, allowed ) {
   return best;
 }
 
+// Objetivo seguro para el BFS: si la celda no es transitable para fantasmas
+// (muro o fuera de limites), cae a la celda redondeada de Pac-Man.
+function safeGoal( grid, target, pacCell ) {
+  if ( isWall( grid, target.x, target.y, 'ghost' ) ) return pacCell;
+  return target;
+}
+
 function wrapTunnel( a, width ) {
   if ( Math.round( a.y ) === TUNNEL_ROW ) {
     if ( a.x < 0 ) a.x += width;
@@ -177,6 +184,7 @@ function movePacman( game ) {
 function decideGhost( game, g ) {
   const grid = game.grid;
   const p = game.pacman;
+  const pacCell = { x: Math.round( p.x ), y: Math.round( p.y ) };
 
   const options = Object.keys( DIRS ).filter(
     ( dir ) => dir !== OPPOSITE[ g.dir ] && canMove( grid, g.x, g.y, dir, 'ghost' )
@@ -186,14 +194,23 @@ function decideGhost( game, g ) {
 
   if ( g.kind === 'perseguidor' ) {
     // Agresivo: camino mas corto por BFS y sin regla de no invertir.
-    const target = { x: Math.round( p.x ), y: Math.round( p.y ) };
     const valid = Object.keys( DIRS ).filter(
       ( dir ) => canMove( grid, g.x, g.y, dir, 'ghost' )
     );
-    const dir = stepToward( grid, g, target, valid );
+    const dir = stepToward( grid, g, pacCell, valid );
     // Sin camino alcanzable: al azar entre las direcciones validas.
     const fallback = valid[ Math.floor( Math.random() * valid.length ) ];
     g.dir = dir || fallback || OPPOSITE[ g.dir ];
+  } else if ( g.kind === 'emboscador' ) {
+    // Apunta 4 celdas delante de Pac-Man, recortado a los limites del laberinto.
+    const pd = DIRS[ p.dir ];
+    const target = {
+      x: Math.max( 0, Math.min( grid[ 0 ].length - 1, pacCell.x + pd.x * 4 ) ),
+      y: Math.max( 0, Math.min( grid.length - 1, pacCell.y + pd.y * 4 ) ),
+    };
+    const goal = safeGoal( grid, target, pacCell );
+    const dir = stepToward( grid, g, goal, choices );
+    g.dir = dir || choices[ Math.floor( Math.random() * choices.length ) ];
   } else {
     g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
   }
