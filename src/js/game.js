@@ -74,6 +74,69 @@ function canMove( grid, x, y, dir, actor ) {
   return !isWall( grid, tx, ty, actor );
 }
 
+// Campo de distancias (en celdas) desde target a toda celda alcanzable.
+// Devuelve un array 2D de numeros; Infinity = inalcanzable.
+// Respeta muros, puerta de la pen (pasable por fantasmas) y el tunel de TUNNEL_ROW.
+function distanceField( grid, target ) {
+  const H = grid.length;
+  const W = grid[ 0 ].length;
+  const dist = grid.map( () => new Array( W ).fill( Infinity ) );
+
+  // target debe ser una celda transitable para fantasmas; los roles se
+  // encargan de caer a la celda de Pac-Man si su objetivo no lo es.
+  if ( isWall( grid, target.x, target.y, 'ghost' ) ) return dist;
+
+  const queue = [ { x: target.x, y: target.y } ];
+  dist[ target.y ][ target.x ] = 0;
+
+  for ( let head = 0; head < queue.length; head++ ) {
+    const { x, y } = queue[ head ];
+    for ( const dir of [ 'up', 'left', 'down', 'right' ] ) {
+      const d = DIRS[ dir ];
+      let nx = x + d.x;
+      const ny = y + d.y;
+      // Tunel: la fila TUNNEL_ROW conecta la columna 0 con la W-1.
+      if ( ny === TUNNEL_ROW ) {
+        if ( nx < 0 ) nx = W - 1;
+        else if ( nx >= W ) nx = 0;
+      }
+      if ( isWall( grid, nx, ny, 'ghost' ) ) continue;
+      if ( dist[ ny ][ nx ] !== Infinity ) continue;
+      dist[ ny ][ nx ] = dist[ y ][ x ] + 1;
+      queue.push( { x: nx, y: ny } );
+    }
+  }
+  return dist;
+}
+
+// Direccion que mas acerca a target segun el campo de distancias.
+// allowed = direcciones permitidas; desempate fijo: ['up', 'left', 'down', 'right'].
+// Devuelve null si ninguna de las permitidas lleva a target.
+function stepToward( grid, g, target, allowed ) {
+  const W = grid[ 0 ].length;
+  const dist = distanceField( grid, target );
+  let best = null;
+  let bestDist = Infinity;
+
+  for ( const dir of [ 'up', 'left', 'down', 'right' ] ) {
+    if ( !allowed.includes( dir ) ) continue;
+    const d = DIRS[ dir ];
+    let nx = g.x + d.x;
+    const ny = g.y + d.y;
+    if ( ny === TUNNEL_ROW ) {
+      if ( nx < 0 ) nx = W - 1;
+      else if ( nx >= W ) nx = 0;
+    }
+    if ( isWall( grid, nx, ny, 'ghost' ) ) continue;
+    const dd = dist[ ny ][ nx ];
+    if ( dd < bestDist ) {
+      bestDist = dd;
+      best = dir;
+    }
+  }
+  return best;
+}
+
 function wrapTunnel( a, width ) {
   if ( Math.round( a.y ) === TUNNEL_ROW ) {
     if ( a.x < 0 ) a.x += width;
@@ -121,22 +184,16 @@ function decideGhost( game, g ) {
   // Sin salida (callejon): permitir el giro de 180.
   const choices = options.length ? options : [ '' + OPPOSITE[ g.dir ] ];
 
-  if ( g.kind === 'hunter' ) {
-    const px = Math.round( p.x );
-    const py = Math.round( p.y );
-    let best = choices[ 0 ];
-    let bestDist = Infinity;
-    for ( const dir of choices ) {
-      const d = DIRS[ dir ];
-      const nx = g.x + d.x;
-      const ny = g.y + d.y;
-      const dist = Math.abs( nx - px ) + Math.abs( ny - py );
-      if ( dist < bestDist ) {
-        bestDist = dist;
-        best = dir;
-      }
-    }
-    g.dir = best;
+  if ( g.kind === 'perseguidor' ) {
+    // Agresivo: camino mas corto por BFS y sin regla de no invertir.
+    const target = { x: Math.round( p.x ), y: Math.round( p.y ) };
+    const valid = Object.keys( DIRS ).filter(
+      ( dir ) => canMove( grid, g.x, g.y, dir, 'ghost' )
+    );
+    const dir = stepToward( grid, g, target, valid );
+    // Sin camino alcanzable: al azar entre las direcciones validas.
+    const fallback = valid[ Math.floor( Math.random() * valid.length ) ];
+    g.dir = dir || fallback || OPPOSITE[ g.dir ];
   } else {
     g.dir = choices[ Math.floor( Math.random() * choices.length ) ];
   }
