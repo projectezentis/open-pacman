@@ -14,7 +14,7 @@ Four classic scripts loaded by `src/index.html`, sharing state through globals. 
 
 `maze.js` → `game.js` → `render.js` → `main.js`
 
-- `maze.js` defines `MAZE`, `TUNNEL_ROW`, `PACMAN_START`, `GHOST_STARTS`.
+- `maze.js` defines `MAZE`, `TUNNEL_ROW`, `PACMAN_START`, `GHOST_STARTS`, `PEN_AREA`.
 - `game.js` defines game state/rules and exports `window.createGame`, `window.update`, `window.DIRS`.
 - `render.js` draws `game.grid` and reads `window.DIRS` at draw time, so it must load after `game.js`.
 - `main.js` is the entrypoint: canvas lookup, keyboard, overlay, `requestAnimationFrame` loop. It is the only file that does not export anything.
@@ -26,7 +26,7 @@ No ES modules and no imports/exports: every cross-file symbol is attached with `
 - Logic is frame-based, not delta-time. Speeds are cells per frame, so game speed follows display refresh rate.
 - Actors move at fractional cell positions and only run grid logic (turning, eating, collisions) when `aligned()` is true (`|v - round(v)| < 1e-3`). Speeds must divide 1 evenly — `PACMAN_SPEED = 0.125` (1/8), `GHOST_SPEED = 0.1` (1/10). A value like `0.13` makes actors drift off-grid and stop turning.
 - `MAZE` is the pristine maze and must never be mutated. Each game copies it in `createGame()`; drawing reads `game.grid` so eaten dots disappear.
-- Tiles: `1` wall, `2` dot, `3` pen gate, `0` empty. The gate blocks Pac-Man but not ghosts (`isWall` takes an `actor` argument).
+- Tiles: `1` wall, `2` dot, `3` pen gate, `0` empty. The pen gate and the pen interior (`PEN_AREA`) are walls for every actor; the `actor` argument on `isWall` is kept only for signature compatibility. The pen is decorative since SPEC 02 — ghosts start on row 11 and never enter it.
 
 ## Maze geometry
 

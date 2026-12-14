@@ -1,6 +1,6 @@
 // game.js
 // Estado y reglas. Depende de globals de maze.js: MAZE, TUNNEL_ROW,
-// PACMAN_START, GHOST_STARTS.
+// PACMAN_START, GHOST_STARTS, PEN_AREA.
 
 const DIRS = {
   left: { x: -1, y: 0 },
@@ -51,15 +51,15 @@ function aligned( v ) {
   return Math.abs( v - Math.round( v ) ) < 1e-3;
 }
 
-// Una celda es muro para el actor dado?
-//   pacman: bloqueado por pared (1) y puerta (3)
-//   ghost:  bloqueado solo por pared (1)
+// Una celda es muro para cualquier actor?
+//   bloqueado por pared (1), puerta de la pen (3) e interior de la pen.
+//   El parámetro actor se conserva por compatibilidad con canMove().
 function isWall( grid, x, y, actor ) {
   if ( y < 0 || y >= grid.length ) return true;
   if ( x < 0 || x >= grid[ 0 ].length ) return true;
   const v = grid[ y ][ x ];
-  if ( v === 1 ) return true;
-  if ( v === 3 && actor === 'pacman' ) return true;
+  if ( v === 1 || v === 3 ) return true; // pared y puerta
+  if ( y >= PEN_AREA.y0 && y <= PEN_AREA.y1 && x >= PEN_AREA.x0 && x <= PEN_AREA.x1 ) return true;
   return false;
 }
 
@@ -76,7 +76,7 @@ function canMove( grid, x, y, dir, actor ) {
 
 // Campo de distancias (en celdas) desde target a toda celda alcanzable.
 // Devuelve un array 2D de numeros; Infinity = inalcanzable.
-// Respeta muros, puerta de la pen (pasable por fantasmas) y el tunel de TUNNEL_ROW.
+// Respeta muros, la puerta y el interior de la pen (muro para todos) y el tunel de TUNNEL_ROW.
 function distanceField( grid, target ) {
   const H = grid.length;
   const W = grid[ 0 ].length;
