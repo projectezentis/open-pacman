@@ -51,16 +51,20 @@ const MAZE = MAZE_STR.map( ( row ) => row.split( '' ).map( parseTile ) );
 
 const TUNNEL_ROW = 14;
 const PACMAN_START = { x: 13, y: 23 };
-// Fila 14 dentro de la pen: las cuatro celdas están alineadas y son simétricas
-// respecto al eje central (11 ↔ 16, 12 ↔ 15).
+// Interior de la pen: filas 13-15, columnas 11-16. Límites inclusivos.
+// Muro para todos los actores desde SPEC 02.
+const PEN_AREA = { x0: 11, y0: 13, x1: 16, y1: 15 };
+// Arranque sobre el mapa: pasillo de la fila 11, simétrico respecto al eje
+// central (12 ↔ 15, 13 ↔ 14). La puerta queda justo debajo de 13 y 14.
 const GHOST_STARTS = [
-  { x: 11, y: 14, kind: 'perseguidor' },
-  { x: 12, y: 14, kind: 'emboscador' },
-  { x: 15, y: 14, kind: 'errante' },
-  { x: 16, y: 14, kind: 'guardian', corner: { x: 26, y: 1 } },
+  { x: 12, y: 11, kind: 'perseguidor' },
+  { x: 13, y: 11, kind: 'emboscador' },
+  { x: 14, y: 11, kind: 'errante' },
+  { x: 15, y: 11, kind: 'guardian', corner: { x: 26, y: 1 } },
 ];
 
 window.MAZE = MAZE;
 window.TUNNEL_ROW = TUNNEL_ROW;
 window.PACMAN_START = PACMAN_START;
 window.GHOST_STARTS = GHOST_STARTS;
+window.PEN_AREA = PEN_AREA;
